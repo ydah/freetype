@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Guide | freetype-ruby</title>
+  <meta name="description" content="Ruby FFI bindings for FreeType 2.11+, with SDF atlases and HarfBuzz text meshes.">
+  <link rel="icon" href="../gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="../"><img src="../gem.svg" width="36" height="36" alt="">freetype-ruby</a>
+    <a href="https://github.com/ydah/freetype">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="manual">
+  <aside><details open><summary>On this page</summary>
+<a href="#requirements">Requirements</a>
+<a href="#faces-and-glyphs">Faces and glyphs</a>
+<a href="#sdf-and-atlases">SDF and atlases</a>
+<a href="#harfbuzz-text-meshes">HarfBuzz text meshes</a>
+<a href="#threading-and-lifetime">Threading and lifetime</a>
+</details></aside>
+  <article>
+    <h1>Reference Guide</h1>
+    <p>Examples and options from the <a href="https://github.com/ydah/freetype#readme">freetype-ruby README on main</a>. Check the <a href="https://rubygems.org/gems/freetype-ruby">published version</a> for release availability.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Ruby 3.2 or newer</li>
+<li>A system FreeType library (2.11 or newer for SDF rendering)</li>
+<li>The <code>ffi</code> gem</li>
+<li>Optional: <code>texel</code> for <code>Texel::Image</code> bitmap values</li>
+<li>Optional: <code>harfbuzz-ruby</code> for shaped text meshes</li>
+<li>Optional: <code>rugl</code> plus GLFW/OpenGL for the GPU example</li>
+</ul>
+<p>Install FreeType with the platform package manager, then add the gem:</p>
+<pre><code class="language-sh">bundle add freetype
+</code></pre>
+<p>The native loader searches <code>freetype</code>, <code>libfreetype.so.6</code>, and
+<code>libfreetype.6.dylib</code>. Set <code>FREETYPE_LIBRARY</code> to an explicit shared-library
+path when the system loader cannot find it.</p>
+<h2 id="faces-and-glyphs">Faces and glyphs</h2>
+<pre><code class="language-ruby">require &quot;freetype&quot;
+
+FreeType.open do |library|
+  library.face(&quot;NotoSansJP-Regular.ttf&quot;) do |face|
+    face.set_pixel_size(32)
+
+    p face.family_name
+    p face.style_name
+    p face.metrics # ascender, descender, line_height, max_advance in pixels
+
+    glyph = face.glyph(&quot;あ&quot;)
+    glyph = face.glyph_by_id(1234) # use this for HarfBuzz output
+    p [glyph.width, glyph.height, glyph.bearing_x, glyph.bearing_y, glyph.advance]
+  end
+end
+</code></pre>
+<p><code>Library#face</code> also accepts font bytes. A memory face retains its own frozen
+copy for the full face lifetime because FreeType does not copy the source:</p>
+<pre><code class="language-ruby">font_bytes = File.binread(&quot;font.ttf&quot;)
+face = library.face(font_bytes)
+</code></pre>
+<p>Use <code>set_char_size(pt: 12, dpi: 96)</code> for point sizes. <code>Face#kerning</code> accepts
+two glyph IDs. <code>Face#line_advance</code> is a small unshaped helper for simple text;
+use HarfBuzz for script shaping, bidi text, and production layout.</p>
+<p>The normal bitmap is an immutable <code>Texel::Image</code> with one <code>:u8</code> channel and
+<code>:linear</code> color space when Texel is installed. Otherwise it is an immutable
+<code>{ width:, height:, data: }</code> hash. Mono bitmaps are expanded to byte values
+0 and 255, and all row pitch padding and bottom-up storage are normalized.</p>
+<h2 id="sdf-and-atlases">SDF and atlases</h2>
+<pre><code class="language-ruby">glyph = face.glyph(&quot;A&quot;, mode: :sdf, spread: 8)
+
+atlas = FreeType::Atlas.build(
+  face,
+  chars: FreeType::Charset::ASCII + &quot;こんにちは世界&quot;.chars,
+  size: 48,
+  mode: :sdf,
+  padding: 2,
+  max_width: 1024
+)
+
+atlas.image   # one-channel u8 image; both dimensions are powers of two
+atlas.entries # glyph ID =&gt; normalized UV and pixel metrics
+atlas.metrics
+atlas.missing
+</code></pre>
+<p>Pass <code>glyph_ids:</code> instead of <code>chars:</code> when shaping has already produced glyph
+IDs. <code>Charset</code> includes <code>ASCII</code>, <code>LATIN1</code>, <code>KANA</code>, and the 2,136-character
+<code>JOYO_KANJI</code> set. SDF rendering raises <code>FreeType::UnsupportedError</code> on
+FreeType older than 2.11.</p>
+<h2 id="harfbuzz-text-meshes">HarfBuzz text meshes</h2>
+<p>Load the optional integration and configure the HarfBuzz font at 26.6 pixel
+scale. This makes its advances and offsets use the same coordinate system as
+the FreeType atlas:</p>
+<pre><code class="language-ruby">require &quot;freetype/harfbuzz&quot;
+
+size = 48
+hb_font.scale = [size * 64, size * 64]
+hb_font.ppem = [size, size]
+
+buffer = HarfBuzz::Buffer.new
+buffer.add_utf8(&quot;グラフィックス強化中&quot;)
+buffer.guess_segment_properties
+HarfBuzz.shape(hb_font, buffer)
+
+atlas = FreeType::Atlas.build(
+  face,
+  glyph_ids: buffer.glyph_infos.map(&amp;:glyph_id),
+  size: size,
+  mode: :sdf
+)
+run = FreeType::TextRun.layout(buffer, atlas)
+packed = run.to_packed
+
+packed[:vertices] # little-endian f32 (x, y, u, v), four vertices per quad
+packed[:indices]  # little-endian u16, six indices per quad
+</code></pre>
+<p>Quads use a baseline origin with y increasing downward. Missing atlas entries
+do not emit a quad, but their HarfBuzz advances still move the cursor. See
+<a href="https://github.com/ydah/freetype/blob/main/examples/rugl_text.rb"><code>examples/rugl_text.rb</code></a> and
+<a href="https://github.com/ydah/freetype/blob/main/examples/stagecraft_text.rb"><code>examples/stagecraft_text.rb</code></a> for GPU handoff.</p>
+<p>The Rugl example opens a real GLFW/OpenGL window. Its one-frame smoke mode
+renders the SDF text, reads back the physical framebuffer (including HiDPI
+framebuffers), and fails if no text pixels were produced:</p>
+<pre><code class="language-sh">FREETYPE_RUGL_SMOKE=1 bundle exec ruby \
+  examples/rugl_text.rb spec/fixtures/ABeeZee-Regular.ttf &quot;GPU smoke&quot;
+</code></pre>
+<p>The Stagecraft example remains an adapter contract because no public
+Stagecraft Ruby package/API is available. Its syntax and adapter boundary are
+tested; the example exits with an explicit message instead of claiming an
+unverified integration. It must be validated and adjusted when the real API is
+published.</p>
+<h2 id="threading-and-lifetime">Threading and lifetime</h2>
+<p>A FreeType library must not be shared by concurrent threads. Use one
+<code>FreeType::Library</code> per thread, or use <code>FreeType::Pool</code>, which keeps a
+thread-local library and face cache:</p>
+<pre><code class="language-ruby">pool = FreeType::Pool.new
+face = pool.face(&quot;font.ttf&quot;) # cached only in the current thread
+# use pool independently from worker threads
+pool.close
+</code></pre>
+<p>Closing a library first closes every live face. Closing is idempotent. A
+glyph bitmap is copied immediately because the native slot is overwritten by
+the next glyph load. <code>Glyph#raw</code> intentionally exposes that transient native
+slot for callers that need native fields.</p>
+  </article>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/freetype-ruby">RubyGems</a>
+  <a href="https://github.com/ydah/freetype#readme">README</a>
+  <a href="https://github.com/ydah/freetype/issues">Issues</a>
+</footer>
+</body>
+</html>

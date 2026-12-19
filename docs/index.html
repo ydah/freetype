@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turn type into pixels | freetype-ruby</title>
+  <meta name="description" content="Ruby FFI bindings for FreeType 2.11+, with SDF atlases and HarfBuzz text meshes.">
+  <link rel="icon" href="./gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="./"><img src="./gem.svg" width="36" height="36" alt="">freetype-ruby</a>
+    <a href="./reference/">Reference Guide</a><a href="https://github.com/ydah/freetype">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Turn type into pixels</h1>
+    <p>Ruby FFI bindings for FreeType 2.11+, with SDF atlases and HarfBuzz text meshes.</p>
+    <div class="actions">
+      <a class="primary" href="#start">Get started <span aria-hidden="true">→</span></a>
+      <a href="./reference/">Reference Guide</a>
+    </div>
+  </div>
+  <div class="start" id="start">
+    <section>
+      <h2>Quick start</h2>
+      <p>Install from RubyGems with Ruby ≥ 3.2.0.</p>
+      <pre><code>gem install freetype-ruby</code></pre>
+      <a href="https://github.com/ydah/freetype#requirements">Requirements on GitHub</a>
+      <a href="https://rubygems.org/gems/freetype-ruby">Releases on RubyGems</a>
+    </section>
+    <section class="example">
+      <h2>Example <small>Ruby</small></h2>
+      <pre tabindex="0"><code>require "freetype"
+
+FreeType.open do |library|
+  library.face("NotoSansJP-Regular.ttf") do |face|
+    face.set_pixel_size(32)
+
+    p face.family_name
+    p face.style_name
+    p face.metrics # ascender, descender, line_height, max_advance in pixels
+
+    glyph = face.glyph("あ")
+    glyph = face.glyph_by_id(1234) # use this for HarfBuzz output
+    p [glyph.width, glyph.height, glyph.bearing_x, glyph.bearing_y, glyph.advance]
+  end
+end</code></pre>
+      <a href="https://github.com/ydah/freetype#faces-and-glyphs">View example on main <span aria-hidden="true">↗</span></a>
+    </section>
+  </div>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/freetype-ruby">RubyGems</a>
+  <a href="https://github.com/ydah/freetype#readme">README</a>
+  <a href="https://github.com/ydah/freetype/issues">Issues</a>
+</footer>
+</body>
+</html>
