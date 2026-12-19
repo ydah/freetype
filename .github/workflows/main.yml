@@ -33,7 +33,7 @@ jobs:
             experimental: true
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - name: Install native dependencies
@@ -41,7 +41,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libfreetype6-dev libharfbuzz-dev pkg-config
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
@@ -63,7 +63,7 @@ jobs:
             sha256: 36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - name: Install native dependencies
@@ -71,7 +71,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes build-essential cmake libharfbuzz-dev pkg-config zlib1g-dev
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '4.0'
           bundler-cache: true
@@ -118,7 +118,7 @@ jobs:
     name: Rugl GPU smoke
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - name: Install OpenGL dependencies
@@ -135,7 +135,7 @@ jobs:
             xauth \
             xvfb
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '4.0'
           bundler-cache: true
