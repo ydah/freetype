@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
-  <title>freetype-ruby</title>
-  <path fill="#2149a6" d="M22 4h36l19 23-6 33-31 18L9 60 3 27Z"/>
-  <path fill="#3b8cd8" d="M3 27 22 4h36l19 23-37-12Z"/>
-  <path fill="#18247b" d="M9 60 3 27l15 28 22 23Z"/>
-  <path fill="#296fd1" d="m71 60 6-33-15 28-22 23Z"/>
-  <path d="M25 34v-8h30v8 M40 26v28 M33 54h14" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" stroke-linecap="round" stroke-linejoin="round">
+  <title>freetype-ruby — A serif glyph on the raster grid</title>
+  <path fill="#25568E" d="M12 84V78H20L45 11H56L81 78H89V84H56V78H64L57 59H34L27 78H35V84ZM38 50H54L46 28Z"/>
+  <rect fill="#13B7A6" x="61" y="11" width="8" height="8" rx="0"/>
+  <rect fill="#13B7A6" x="72" y="11" width="8" height="8" rx="0"/>
+  <rect fill="#13B7A6" x="72" y="22" width="8" height="8" rx="0"/>
+  <rect fill="#13B7A6" x="72" y="33" width="8" height="8" rx="0"/>
+  <rect fill="#13B7A6" x="83" y="22" width="8" height="8" rx="0"/>
+  <path stroke="#EE435B" stroke-width="3" fill="none" d="M8 90H92"/>
 </svg>
